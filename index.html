@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks every network request, so responses cannot leave this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Life Domain Assessment</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #edf3f7; --card: #ffffff; --ink: #14293a; --soft: #4a6072;
+  --line: #c9d6df; --control: #6d8495; --blue: #1b5e8f; --blue-dark: #134669; --tint: #dcebf5; --sun: #f4b740;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 1.0625rem/1.55 "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); margin: 0 0 .75rem; letter-spacing: -.015em; }
+h2 { font-size: 1.4rem; margin: 2.75rem 0 .5rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .5rem; }
+h1:focus { outline: none; }
+p { margin: 0 0 1rem; max-width: 65ch; }
+.lead { font-size: 1.2rem; }
+.soft { color: var(--soft); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+button {
+  font: inherit; font-weight: 600; min-height: 3rem; padding: .6rem 1.25rem; cursor: pointer;
+  border-radius: .6rem; border: 2px solid var(--blue); background: var(--card); color: var(--blue);
+}
+button:hover { background: var(--tint); }
+button.primary { background: var(--blue); color: #fff; }
+button.primary:hover { background: var(--blue-dark); }
+button.link { border: 0; background: none; min-height: 2.75rem; padding: .25rem .5rem; text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.actions .push { margin-left: auto; }
+.change { margin-top: 1rem; } .change .link { padding-left: 0; }
+
+/* Progress */
+.progress { margin-bottom: 1.75rem; }
+.progress p { margin: 0 0 .4rem; font-size: .95rem; color: var(--soft); }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.track i { height: 8px; border-radius: 4px; background: var(--line); }
+.track i.done { background: var(--blue); }
+.track i.now { background: var(--sun); box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* Questions */
+fieldset { border: 0; margin: 0 0 .9rem; padding: 1rem; background: var(--card); border-radius: .8rem; min-width: 0; }
+legend { float: left; width: 100%; padding: 0; font-weight: 600; margin-bottom: .75rem; }
+.scale { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(3.55rem, 1fr)); gap: .3rem; }
+.scale label {
+  display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .6rem .1rem;
+  border: 1.5px solid var(--line); border-radius: .5rem; font-size: .82rem; line-height: 1.2; text-align: center; cursor: pointer;
+}
+input[type=radio], input[type=checkbox] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--blue); flex: none; }
+.scale label:hover { border-color: var(--blue); }
+.scale label:has(:checked) { border-color: var(--blue); background: var(--tint); font-weight: 700; }
+.skip { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .4rem; font-size: .92rem; color: var(--soft); cursor: pointer; }
+.skip:has(:checked) { color: var(--ink); font-weight: 600; }
+.notice { background: var(--card); border: 2px solid var(--blue); border-radius: .8rem; padding: 1rem; margin: 1rem 0; }
+.notice p:last-child { margin-bottom: 0; }
+
+/* Opening relationship question */
+.choices legend { margin-bottom: .5rem; }
+.choices label { clear: both; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .6rem .9rem; margin-top: .5rem; border: 1.5px solid var(--line); border-radius: .5rem; cursor: pointer; }
+.choices label:hover { border-color: var(--blue); }
+.choices label:has(:checked) { border-color: var(--blue); background: var(--tint); font-weight: 600; }
+
+/* Chart: one measure, one colour, shared 0-10 scale */
+.chart { background: var(--card); border-radius: .8rem; padding: 1.25rem 1rem .75rem; margin: 1rem 0; }
+.chart ul { list-style: none; margin: 0; padding: 0; }
+.row, .axis { display: grid; grid-template-columns: 13.5rem 1fr 4.5rem; column-gap: .75rem; align-items: center; }
+.row { min-height: 2.4rem; }
+.row .name { font-weight: 600; }
+.row .val { font-variant-numeric: tabular-nums; font-weight: 700; }
+.row .val.none { font-weight: 400; color: var(--soft); }
+.plot {
+  position: relative; align-self: stretch; display: flex; align-items: center; border-left: 1px solid var(--control);
+  background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 100% 0 / 1px 100% no-repeat;
+}
+.bar { height: 18px; background: var(--blue); border-radius: 0 4px 4px 0; }
+.axis { font-size: .85rem; color: var(--soft); }
+.axis div { grid-column: 2; display: flex; justify-content: space-between; }
+.axis span { width: 2rem; } .axis span:first-child { margin-left: -.2rem; }
+.axis span:nth-child(2) { text-align: center; } .axis span:last-child { text-align: right; margin-right: -.4rem; }
+
+/* Priorities */
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .5rem; border-radius: 0; background: none; padding: 0; }
+.picks legend { margin-bottom: .5rem; }
+.picks label { display: flex; align-items: center; gap: .7rem; min-height: 3rem; padding: .4rem .8rem; background: var(--card); border: 1.5px solid var(--line); border-radius: .5rem; cursor: pointer; }
+.picks label:has(:checked) { border-color: var(--blue); background: var(--tint); font-weight: 600; }
+.plan { background: var(--card); border-radius: .8rem; padding: 1.1rem 1rem; margin-bottom: .9rem; }
+.plan label { display: block; margin: .6rem 0 .25rem; }
+textarea { width: 100%; min-height: 4.5rem; font: inherit; color: inherit; padding: .6rem; border: 1.5px solid var(--control); border-radius: .5rem; resize: vertical; }
+.written { display: none; }
+
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: .8rem; margin: 1rem 0; }
+th, td { text-align: left; padding: .45rem .75rem; border-bottom: 1px solid var(--line); }
+tbody th { font-weight: 600; }
+tr:last-child > * { border-bottom: 0; }
+td { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 34rem) {
+  .row { grid-template-columns: 1fr auto; row-gap: .15rem; margin-bottom: .7rem; }
+  .row .plot { grid-column: 1 / -1; grid-row: 2; height: 22px; }
+  .axis { grid-template-columns: 1fr; } .axis div { grid-column: 1; }
+  .actions .push { margin-left: 0; }
+  .actions button:not(.link) { flex: 1 1 auto; }
+  table { font-size: .88rem; } th, td { padding: .35rem .3rem; } td .link { padding: .25rem; }
+}
+@media (forced-colors: active) { .bar, .track i.done, .track i.now { background: Highlight; forced-color-adjust: none; } }
+@media print {
+  @page { margin: 15mm; }
+  body { background: #fff; font-size: 10.5pt; line-height: 1.4; }
+  main { max-width: none; padding: 0; }
+  h1 { font-size: 20pt; } h2 { font-size: 14pt; margin-top: 16pt; break-after: avoid; }
+  .noprint { display: none !important; }
+  .bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; border: 1px solid var(--blue); height: 14px; }
+  .plot { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .row, .axis { grid-template-columns: 13.5rem 1fr 4.5rem; column-gap: .75rem; }
+  .row { min-height: 0; height: 21px; margin: 0; } .row .plot { grid-column: 2; grid-row: 1; height: auto; } .axis div { grid-column: 2; }
+  .chart, .plan, table { padding: 0; background: none; }
+  .chart, .plan, tr { break-inside: avoid; }
+  th, td { padding: 2pt 6pt; }
+  textarea { display: none; }
+  .written { display: block; min-height: 3.2em; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid var(--control); }
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript><p style="padding:1rem">This assessment needs JavaScript turned on. It runs only on your device.</p></noscript>
+<script>
+"use strict";
+
+/* ---------- Content: edit wording here ---------- */
+const CHOICES = [
+  { label: "Not at all", points: 0 },
+  { label: "A little", points: 2.5 },
+  { label: "Some\u00ADwhat", points: 5 },
+  { label: "Mostly", points: 7.5 },
+  { label: "Very much", points: 10 }
+];
+
+const AREAS = [
+  { id: "health", name: "Body", intro: "Think about your own body and circumstances, not anyone else's standard.", questions: [
+    "Most days, I have enough energy for the things I care about.",
+    "My sleep leaves me reasonably rested.",
+    "The way I eat and drink works well for my body.",
+    "I move, stretch, or rest in ways that suit my body and abilities.",
+    "I look into health concerns instead of putting them off."] },
+  { id: "emotions", name: "Feelings", intro: "Hard feelings are part of life. This is about how you're carrying them.", questions: [
+    "I can usually tell what I'm feeling and why.",
+    "When a day goes badly, I have ways to steady myself.",
+    "I'm kind to myself when I make a mistake.",
+    "My everyday stress feels manageable.",
+    "In an ordinary week, I notice moments of joy or calm."] },
+  { id: "learning", name: "Mind", intro: "Books, classes, conversations, tinkering, and trial and error all count.", questions: [
+    "Something has sparked my curiosity recently.",
+    "I make room to explore subjects that interest me.",
+    "I'm comfortable being a beginner at something.",
+    "I'm building a skill I'll be glad to have a year from now.",
+    "I come across ideas that stretch how I think."] },
+  { id: "meaning", name: "Spirit", intro: "Think about your life with God, in whatever church tradition you call home. This is about how your walk with Christ feels right now, not a measure of your faith.", questions: [
+    "My faith in Christ shapes the choices I make each day.",
+    "I feel close to God, even in ordinary moments.",
+    "I make time for prayer, Scripture, or quiet with God.",
+    "Trusting God helps me through difficult stretches.",
+    "I can bring my doubts and unanswered questions to God honestly."] },
+  { id: "romance", name: "Love", mayNotApply: true, intro: "Dating, partnered, married, or any other kind of relationship counts. Skip any statement that doesn't fit, or the whole area to leave it out of your results.", questions: [
+    "I feel at peace with where my romantic life is right now.",
+    "The amount of closeness and affection in my life feels right for me.",
+    "I can be fully myself with a partner or someone I'm dating.",
+    "I can say what I need and where my limits are.",
+    "My partner, or the people I date, treat me with care and respect."] },
+  { id: "family", name: "Family", mayNotApply: true, intro: "Family means whoever you count: children, parents, siblings, relatives, chosen family, or people you care for. Skip any question that doesn't fit, or the whole area.", questions: [
+    "I feel at home with the people I call family.",
+    "The time I share with family, near or far, feels good to me.",
+    "In my family, we can disagree and find our way back to each other.",
+    "As a parent or caregiver, I feel good about how I show up.",
+    "I have enough support with my family or caregiving responsibilities."] },
+  { id: "social", name: "Social", intro: "Think of friends, neighbors, groups, and communities, online or in person.", questions: [
+    "There's someone I could call on a hard day.",
+    "I'm in touch with friends about as often as I'd like.",
+    "I feel I belong in at least one group, place, or community.",
+    "My friendships have a healthy give-and-take.",
+    "I have chances to meet new people or get to know someone better."] },
+  { id: "work", name: "Work", intro: "Count whatever work means for you now: a job, a business, study, caregiving, volunteering, looking for work, or life after retirement.", questions: [
+    "What I do most days feels worthwhile.",
+    "My work makes good use of my strengths.",
+    "The amount on my plate is sustainable.",
+    "The people I work with or for treat me with respect.",
+    "I like the direction my work is heading."] },
+  { id: "leisure", name: "Hobbies", intro: "Rest, play, hobbies, and doing nothing in particular.", questions: [
+    "I get unhurried time that is really mine.",
+    "I regularly do something just because it's fun.",
+    "I can rest without feeling guilty.",
+    "My free time leaves me refreshed.",
+    "I have something enjoyable to look forward to."] },
+  { id: "money", name: "Money", intro: "This is about how money feels in your life, not how much of it you have.", questions: [
+    "I have a clear picture of what comes in and what goes out.",
+    "I can cover my regular costs without constant worry.",
+    "I could handle a modest surprise expense.",
+    "My spending lines up with what I value.",
+    "I'm moving toward a money goal at a pace that works for me."] }
+];
+
+/* ---------- Scoring ---------- */
+const SKIP = "skip";
+
+// answers: array of choice indexes (0-4), SKIP, or undefined. Only real answers count.
+function scoreArea(answers, areaSkipped) {
+  const counted = areaSkipped ? [] : answers.filter(a => Number.isInteger(a));
+  if (!counted.length) return { score: null, answered: 0 };
+  const total = counted.reduce((sum, a) => sum + CHOICES[a].points, 0);
+  return { score: total / counted.length, answered: counted.length };
+}
+const show = score => (Math.round(score * 10) / 10).toFixed(1);
+
+/* ---------- State: held in memory only, gone when the page closes ---------- */
+let state;
+function reset() {
+  state = { answers: {}, skipped: {}, picks: {}, seenResults: false, romance: null };
+  AREAS.forEach(a => { state.answers[a.id] = Array(a.questions.length).fill(undefined); });
+}
+// state.romance: null (not asked yet), "yes", "no", or "skip". Unless it's "yes", the area is left out everywhere.
+const included = () => AREAS.filter(a => a.id !== "romance" || state.romance === "yes");
+const ROMANCE = AREAS.findIndex(a => a.id === "romance");
+const hasWork = () => state.romance !== null || AREAS.some(a => state.skipped[a.id] || state.answers[a.id].some(x => x !== undefined));
+const resultFor = a => scoreArea(state.answers[a.id], state.skipped[a.id]);
+
+/* ---------- Screens ---------- */
+const app = document.getElementById("app");
+const $ = sel => app.querySelector(sel);
+const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener("click", fn); };
+
+function render(html, title) {
+  app.innerHTML = html;
+  document.title = title + " | Life Domain Assessment";
+  window.scrollTo(0, 0);
+  $("h1").focus({ preventScroll: true });
+}
+
+function intro() {
+  render(`
+    <h1 tabindex="-1">Life Domain Assessment</h1>
+    <p class="lead"><strong>How does your life feel right now?</strong></p>
+    <p class="lead">Before you set goals for the new year, take 10 to 15 minutes to look at up to ten areas of your life. You'll see a score for each one, then choose where to put your attention.</p>
+    <div class="actions"><button class="primary" id="start">Start the assessment</button></div>
+    <h2>How it works</h2>
+    <p>Each area has five short statements. Choose how true each one has felt over the past month or so. Go with your first instinct.</p>
+    <p>First, you'll choose whether to include the Love area, which is about romantic relationships. After that, you can skip any statement, or a whole area, for any reason. Skipped answers never lower a score.</p>
+    <h2>How scoring works</h2>
+    <p>Each answer is worth points: Not at all 0, A little 2.5, Somewhat 5, Mostly 7.5, Very much 10. An area's score is the average of the answers you gave there, from 0 to 10.</p>
+    <p>For example, if you answer Mostly, Mostly, and Somewhat, and skip the other two, your score is (7.5 + 7.5 + 5) ÷ 3 = 6.7.</p>
+    <h2>Your answers stay with you</h2>
+    <p>Nothing is saved or sent anywhere. Closing or refreshing this page erases your answers, so print your results if you want to keep them.</p>
+    <p class="soft">This is a reflection exercise, not medical, mental health, or financial advice. If something here feels heavy, consider talking with someone you trust or a professional.</p>`, "Welcome");
+  on("#start", () => relationship());
+}
+
+// from: undefined on the way in, an area's index, or "results" when changing the choice later
+function relationship(from) {
+  const before = state.romance;
+  const goBack = () => from === undefined ? intro() : from === "results" ? results() : area(from);
+  render(`
+    <h1 tabindex="-1">${from === undefined ? "One question first" : "Change your relationship answer"}</h1>
+    <p>This decides whether to include the Love area, which is about romantic relationships. If you leave it out, it won't appear in your assessment or results, and it won't affect any score. You can change this later.</p>
+    <fieldset class="choices"><legend>Are you in a romantic relationship?</legend>
+      ${[["yes", "Yes, include that area"], ["no", "No, leave that area out"], ["skip", "Skip this question and leave that area out"]].map(([v, text]) =>
+        `<label><input type="radio" name="romance" value="${v}" ${before === v ? "checked" : ""}>${text}</label>`).join("")}
+    </fieldset>
+    <div id="blank" class="notice" tabindex="-1" hidden><p>Please choose one of the three options to continue.</p></div>
+    <div class="actions"><button id="back">Back</button><button class="primary" id="next">Continue</button></div>`, "Relationship question");
+  app.querySelectorAll("input").forEach(r => r.addEventListener("change", () => { $("#blank").hidden = true; }));
+  on("#back", goBack);
+  on("#next", () => {
+    const picked = $("input:checked");
+    if (!picked) { $("#blank").hidden = false; $("#blank").focus(); return; }
+    state.romance = picked.value;
+    if (from === undefined) return area(0);
+    const nowIn = state.romance === "yes" && before !== "yes";
+    if (nowIn && (from === "results" || from > ROMANCE)) return area(ROMANCE); // newly added, so visit it now
+    if (from === ROMANCE && state.romance !== "yes") return state.seenResults ? results() : area(ROMANCE + 1);
+    goBack();
+  });
+}
+
+function area(i) {
+  const list = included(), a = AREAS[i], pos = list.indexOf(a), saved = state.answers[a.id], last = pos === list.length - 1;
+  const editing = state.seenResults;
+  const nextLabel = editing ? "Back to results" : last ? "See my results" : "Next: " + list[pos + 1].name;
+  const next = () => (editing || last) ? results() : area(AREAS.indexOf(list[pos + 1]));
+  const previous = () => pos ? area(AREAS.indexOf(list[pos - 1])) : relationship();
+
+  const progress = `
+    <div class="progress">
+      <p>Area ${pos + 1} of ${list.length}</p>
+      <div class="track" aria-hidden="true">${list.map((_, n) => `<i class="${n === pos ? "now" : n < pos || editing ? "done" : ""}"></i>`).join("")}</div>
+    </div>
+    <h1 tabindex="-1">${a.name}</h1>`;
+  const back = editing ? "" : `<button id="back">Back</button>`;
+  const change = `<p class="change"><button class="link" id="relationship">Change my relationship answer</button></p>`;
+
+  if (state.skipped[a.id]) {
+    render(`${progress}
+      <div class="notice"><p>You skipped this area, so it won't get a score.</p><button id="unskip">Answer it after all</button></div>
+      <div class="actions">${back}<button class="primary" id="next">${nextLabel}</button></div>${change}`, a.name);
+    on("#unskip", () => { state.skipped[a.id] = false; area(i); });
+    on("#next", next);
+    on("#back", previous);
+    on("#relationship", () => relationship(i));
+    return;
+  }
+
+  render(`${progress}
+    <p>${a.intro}</p>
+    ${a.mayNotApply ? `<p><button class="skiparea">Skip this whole area</button></p>` : ""}
+    <p class="soft">Over the past month or so, how true has each statement felt?</p>
+    ${a.questions.map((q, n) => `
+      <fieldset><legend>${q}</legend>
+        <div class="scale">${CHOICES.map((c, v) => `<label><input type="radio" name="q${n}" value="${v}" ${saved[n] === v ? "checked" : ""}><span>${c.label}</span></label>`).join("")}</div>
+        <label class="skip"><input type="radio" name="q${n}" value="${SKIP}" ${saved[n] === SKIP ? "checked" : ""}>Skip, or doesn't apply to me</label>
+      </fieldset>`).join("")}
+    <div id="blank" tabindex="-1" hidden></div>
+    <div class="actions">${back}<button class="primary" id="next">${nextLabel}</button>
+      ${a.mayNotApply ? "" : `<button class="link skiparea push">Skip this whole area</button>`}</div>${change}`, a.name);
+
+  let warned = false;
+  app.querySelectorAll("input[type=radio]").forEach(r => r.addEventListener("change", () => {
+    saved[+r.name.slice(1)] = r.value === SKIP ? SKIP : +r.value;
+    if (warned) { warned = false; $("#blank").hidden = true; $("#next").textContent = nextLabel; }
+  }));
+  on("#next", () => {
+    const blanks = saved.filter(x => x === undefined).length;
+    if (blanks && !warned) {
+      warned = true;
+      const box = $("#blank");
+      box.className = "notice"; box.hidden = false;
+      box.innerHTML = `<p>${blanks === 1 ? "One statement is" : blanks + " statements are"} still blank. You can go back and answer, or continue and leave ${blanks === 1 ? "it" : "them"} out of your score.</p>`;
+      $("#next").textContent = "Continue anyway";
+      box.focus();
+      return;
+    }
+    next();
+  });
+  on("#back", previous);
+  on("#relationship", () => relationship(i));
+  on(".skiparea", () => {
+    if (a.id === "romance") state.romance = "skip"; // leaves the area out completely
+    else state.skipped[a.id] = true;
+    next();
+  });
+}
+
+function results() {
+  state.seenResults = true;
+  const rows = included().map(a => ({ a, i: AREAS.indexOf(a), ...resultFor(a) }));
+  const any = rows.some(r => r.score !== null);
+  const date = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+  render(`
+    <h1 tabindex="-1">Life Domain Assessment: your results</h1>
+    <p class="soft">Completed ${date}</p>
+    <p>${any ? "Each bar shows how an area feels to you right now, from 0 to 10. Longer bars mean your answers were more positive." : "You skipped everything, so there are no scores to show. You can still choose priorities below, or go back and answer any area."}</p>
+    ${any ? `<div class="chart">
+      <ul aria-label="Score for each life area, out of 10">${rows.map(r => `
+        <li class="row"><span class="name">${r.a.name}</span>
+          <span class="plot" aria-hidden="true">${r.score ? `<span class="bar" style="width:${r.score * 10}%"></span>` : ""}</span>
+          <span class="val ${r.score === null ? "none" : ""}">${r.score === null ? "No score" : show(r.score)}</span></li>`).join("")}
+      </ul>
+      <div class="axis" aria-hidden="true"><div><span>0</span><span>5</span><span>10</span></div></div>
+    </div>` : ""}
+
+    <p class="change noprint">${state.romance === "yes" ? "" : "The Love area isn't included. "}<button class="link" id="relationship">Change my relationship answer</button></p>
+
+    <h2>Choose your own priorities</h2>
+    <p>A low score doesn't mean you have to work on that area, and a high one doesn't mean you can't. You might protect something that's going well, or leave a low score alone this year.</p>
+    <ul class="noprint">
+      <li>Did any score surprise you?</li>
+      <li>Which area would make other areas easier if it improved?</li>
+      <li>Where do you have the energy for change right now?</li>
+    </ul>
+    <fieldset class="picks noprint"><legend>Which areas do you want to focus on? One to three is plenty.</legend>
+      ${included().map(a => `<label><input type="checkbox" value="${a.id}" ${state.picks[a.id] && state.picks[a.id].on ? "checked" : ""}>${a.name}</label>`).join("")}
+    </fieldset>
+    <div id="plans"></div>
+
+    <div class="actions noprint"><button class="primary" id="print">Print or save as PDF</button><button id="over">Start over</button></div>
+
+    <h2>How your scores were worked out</h2>
+    <p>Each score is the average of the answers you gave: Not at all 0, A little 2.5, Somewhat 5, Mostly 7.5, Very much 10. Skipped and blank answers are left out. There's no overall total, because the areas matter differently to each person.</p>
+    <table><thead><tr><th scope="col">Area</th><th scope="col">Score</th><th scope="col">Answered</th><th scope="col" class="noprint"><span class="vh">Change answers</span></th></tr></thead>
+      <tbody>${rows.map(r => `<tr><th scope="row">${r.a.name}</th><td>${r.score === null ? "None" : show(r.score)}</td><td>${r.answered} of ${r.a.questions.length}</td>
+        <td class="noprint"><button class="link edit" data-i="${r.i}" aria-label="Edit ${r.a.name}">Edit</button></td></tr>`).join("")}</tbody></table>`, "Your results");
+
+  function plans() {
+    const chosen = included().filter(a => state.picks[a.id] && state.picks[a.id].on);
+    $("#plans").innerHTML = chosen.map(a => `
+      <div class="plan"><h3>${a.name}</h3>
+        <label for="want-${a.id}">What would you like to feel different, or stay the same, a year from now?</label>
+        <textarea id="want-${a.id}" data-id="${a.id}" data-key="want"></textarea><div class="written"></div>
+        <label for="step-${a.id}">What's one small step you could take in January?</label>
+        <textarea id="step-${a.id}" data-id="${a.id}" data-key="step"></textarea><div class="written"></div>
+      </div>`).join("") || `<p class="soft">You haven't chosen any focus areas yet.</p>`;
+    app.querySelectorAll("textarea").forEach(t => {
+      const pick = state.picks[t.dataset.id], copy = t.nextElementSibling; // copy = full text for printing
+      t.value = copy.textContent = pick[t.dataset.key];
+      t.addEventListener("input", () => { pick[t.dataset.key] = copy.textContent = t.value; });
+    });
+  }
+  plans();
+
+  app.querySelectorAll(".picks input").forEach(c => c.addEventListener("change", () => {
+    const p = state.picks[c.value] || (state.picks[c.value] = { want: "", step: "" });
+    p.on = c.checked;
+    plans();
+  }));
+  app.querySelectorAll(".edit").forEach(b => b.addEventListener("click", () => area(+b.dataset.i)));
+  on("#relationship", () => relationship("results"));
+  on("#print", () => window.print());
+  on("#over", () => { if (confirm("Erase all your answers and notes and start again?")) { reset(); intro(); } });
+}
+
+window.addEventListener("beforeunload", e => { if (hasWork()) e.preventDefault(); });
+reset();
+intro();
+</script>
+</body>
+</html>
